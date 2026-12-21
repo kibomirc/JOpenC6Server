@@ -25,11 +25,11 @@ public class C6ServerMain {
 
     public static void main(String[] args) throws IOException, SQLException {
 
-        // All'avvio nessuno puo' essere online: azzera i flag rimasti da un crash/stop precedente
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            int resettati = new UserDAO(conn).resetAllOnline();
-            logger.info("Reset online all'avvio: " + resettati + " utenti");
-        }
+        // All'avvio nessuno puo' essere online: azzera i flag rimasti da un crash/stop precedente.
+        // Crea anche la connessione condivisa (e le tabelle): non va chiusa, la usano i client.
+        Connection conn = DatabaseConnection.getConnection();
+        int resettati = new UserDAO(conn).resetAllOnline();
+        logger.info("Reset online all'avvio: " + resettati + " utenti");
 
         PingManagerUtils.getInstance().start();
 

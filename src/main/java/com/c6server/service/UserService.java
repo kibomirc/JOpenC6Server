@@ -45,7 +45,8 @@ public class UserService {
             emailValid = false;
         }
 
-        try (Connection conn = DatabaseConnection.getConnection()) {
+        // connessione dedicata: chiuderla qui non tocca quella condivisa dei client C6
+        try (Connection conn = DatabaseConnection.openConnection()) {
             UserDAO userDAO = new UserDAO(conn);
 
             if (nickValid && userDAO.exists(nickname)) {
@@ -67,11 +68,13 @@ public class UserService {
             return errors;
         }
 
-        try (Connection conn = DatabaseConnection.getConnection()) {
+        // connessione dedicata: la transazione non coinvolge le scritture dei client C6
+        try (Connection conn = DatabaseConnection.openConnection()) {
             conn.setAutoCommit(false);
             try {
                 new UserDAO(conn).create(nickname, password, email);
                 new UserPreferencesDAO(conn).saveProfile(nickname, profile);
+                conn.commit();
             } catch (SQLException | RuntimeException e) {
                 conn.rollback();
                 throw e;

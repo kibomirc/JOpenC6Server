@@ -10,21 +10,25 @@ import java.sql.Statement;
 public class DatabaseConnection {
 
     private static final String URL = "jdbc:sqlite:c6-server.db";
+
+    /** Attesa massima (ms) quando un'altra connessione sta scrivendo, invece di SQLITE_BUSY subito. */
+    private static final int BUSY_TIMEOUT_MS = 5000;
+
     private static Connection connection = null;
 
 
     private DatabaseConnection() {}
 
-    public static Connection getConnection() throws SQLException {
+    /**
+     * Connessione CONDIVISA usata da tutti i client C6 (ClientHandler la tiene
+     * per tutta la sessione). NON va mai chiusa da chi la usa: niente
+     * try-with-resources su questo metodo, altrimenti cadono tutti i client.
+     * Per operazioni brevi e isolate (es. pagine web) usare {@link #openConnection()}.
+     */
+    public static synchronized Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
             try {
-                connection = DriverManager.getConnection(URL);
-
-                // 2. FONDAMENTALE PER LA CONSISTENZA: Forza SQLite ad attivare le Foreign Keys
-                // Se ometti questo passaggio, il vincolo "ON DELETE CASCADE" non funzionerà.
-                try (Statement stmt = connection.createStatement()) {
-                    stmt.execute("PRAGMA foreign_keys = ON;");
-                }
+                connection = newConfiguredConnection();
 
                 initTable(connection);
 
@@ -38,10 +42,38 @@ public class DatabaseConnection {
         return connection;
     }
 
+    /**
+     * Apre una connessione NUOVA e dedicata, che appartiene al chiamante e
+     * va chiusa da lui, tipicamente con try-with-resources:
+     * <pre>
+     * try (Connection conn = DatabaseConnection.openConnection()) { ... }
+     * </pre>
+     * Chiuderla non tocca la connessione condivisa dei client C6, e le sue
+     * transazioni (setAutoCommit/rollback) restano separate da quelle dei client.
+     */
+    public static Connection openConnection() throws SQLException {
+        return newConfiguredConnection();
+    }
+
+    private static Connection newConfiguredConnection() throws SQLException {
+        Connection conn = DriverManager.getConnection(URL);
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("PRAGMA foreign_keys = ON;");
+            stmt.execute("PRAGMA busy_timeout = " + BUSY_TIMEOUT_MS + ";");
+        } catch (SQLException e) {
+            conn.close();
+            throw e;
+        }
+        return conn;
+    }
+
     private static void initTable(Connection conn) {
 
         String[] fileSql = {
                 "users.sql",
+                "rooms.sql",
+                "rooms_member.sql",
+                "user_preferences.sql",
                 "netfriends.sql"
         };
 
