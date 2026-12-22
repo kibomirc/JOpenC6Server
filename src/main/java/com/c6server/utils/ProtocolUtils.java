@@ -23,7 +23,7 @@ public class ProtocolUtils {
     }
 
     public static byte[] getLengthField(String text) {
-        byte[] textBytes = text.getBytes(StandardCharsets.UTF_8);
+        byte[] textBytes = text.getBytes(StandardCharsets.ISO_8859_1);
         byte lenByte = (byte) textBytes.length;
         return concatBytes(new byte[]{lenByte}, textBytes);
     }
@@ -358,7 +358,7 @@ public class ProtocolUtils {
         int lenMittente = decoded[offset] & 0xFF; // 04
         offset++;
 
-        return new String(decoded, offset, lenMittente, StandardCharsets.UTF_8); // ivan
+        return new String(decoded, offset, lenMittente, StandardCharsets.ISO_8859_1); // ivan
     }
 
     private static String extractNickDestinatario(byte[] decoded) {
@@ -373,7 +373,7 @@ public class ProtocolUtils {
         int lenDestinatario = decoded[offset] & 0xFF; // 07
         offset++;
 
-        return new String(decoded, offset, lenDestinatario, StandardCharsets.UTF_8);
+        return new String(decoded, offset, lenDestinatario, StandardCharsets.ISO_8859_1);
     }
 
     public static byte[] extractStile(byte[] decoded) {
@@ -417,6 +417,6 @@ public class ProtocolUtils {
 
         // tutto il resto è il messaggio
         int lenMessaggio = decoded.length - offset;
-        return new String(decoded, offset, lenMessaggio, StandardCharsets.UTF_8);
+        return new String(decoded, offset, lenMessaggio, StandardCharsets.ISO_8859_1);
     }
 }

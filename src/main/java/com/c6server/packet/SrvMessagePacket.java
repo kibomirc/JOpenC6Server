@@ -70,7 +70,7 @@ public class SrvMessagePacket {
         int lenNickMittente = nickMittente.length();
         byte lenNickMittenteByte = (byte) (lenNickMittente & 0xFF);
 
-        byte[] nickMittenteBytes = nickMittente.getBytes(StandardCharsets.UTF_8);
+        byte[] nickMittenteBytes = nickMittente.getBytes(StandardCharsets.ISO_8859_1);
 
         return concatBytes(new byte[]{lenNickMittenteByte}, nickMittenteBytes);
     }
@@ -79,14 +79,14 @@ public class SrvMessagePacket {
         int lenNickDestinatario = nickDestinatario.length();
         byte lenNickDestinatarioByte = (byte) (lenNickDestinatario & 0xFF);
 
-        byte[] nickDestinatarioBytes = nickDestinatario.getBytes(StandardCharsets.UTF_8);
+        byte[] nickDestinatarioBytes = nickDestinatario.getBytes(StandardCharsets.ISO_8859_1);
 
         return concatBytes(new byte[]{lenNickDestinatarioByte}, nickDestinatarioBytes);
     }
 
 
     public byte[] getLengthStileWithMessage() {
-        int totalLen = stile.length + messaggio.getBytes(StandardCharsets.UTF_8).length;
+        int totalLen = stile.length + messaggio.getBytes(StandardCharsets.ISO_8859_1).length;
 
         byte[] lenBytes = new byte[2];
         lenBytes[0] = (byte) ((totalLen >> 8) & 0xFF);
@@ -100,7 +100,7 @@ public class SrvMessagePacket {
         int lenMessaggio = messaggio.length();
         byte lenMessaggioByte = (byte) (lenMessaggio & 0xFF);
 
-        byte[] messaggioBytes = messaggio.getBytes(StandardCharsets.UTF_8);
+        byte[] messaggioBytes = messaggio.getBytes(StandardCharsets.ISO_8859_1);
 
         return messaggioBytes;
     }
@@ -133,7 +133,7 @@ public class SrvMessagePacket {
         srvMessagePacketComposit.write(getLengthWithDestinatario());
         srvMessagePacketComposit.write(getLengthStileWithMessage());
         srvMessagePacketComposit.write(getStile());
-        srvMessagePacketComposit.write(getMessaggio().getBytes(StandardCharsets.UTF_8));
+        srvMessagePacketComposit.write(getMessaggio().getBytes(StandardCharsets.ISO_8859_1));
 
         byte[] srvMessagePack = srvMessagePacketComposit.toByteArray();
 
@@ -146,7 +146,7 @@ public class SrvMessagePacket {
         System.out.println("Length With Nick Destinatario: " + java.util.HexFormat.ofDelimiter(" ").formatHex(getLengthWithDestinatario()));
         System.out.println("Length Stile With Message: " + java.util.HexFormat.ofDelimiter(" ").formatHex(getLengthStileWithMessage()));
         System.out.println("Stile: " + java.util.HexFormat.ofDelimiter(" ").formatHex(getStile()));
-        System.out.println("Messaggio: " + java.util.HexFormat.ofDelimiter(" ").formatHex(getMessaggio().getBytes(StandardCharsets.UTF_8)));
+        System.out.println("Messaggio: " + java.util.HexFormat.ofDelimiter(" ").formatHex(getMessaggio().getBytes(StandardCharsets.ISO_8859_1)));
 
         return srvMessagePack;
     }
