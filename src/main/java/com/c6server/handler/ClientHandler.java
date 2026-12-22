@@ -74,7 +74,7 @@ public class ClientHandler {
                     handleReqUsers(decoded, out, nickname, conn);
                 }
                 if (cmdClient == C6EnumClient.OL_MESSAGE.getCode()) {
-                    handleOLMessage(decoded,out);
+                    handleOLMessage(decoded,nickname);
                 }
                 if (cmdClient == C6EnumClient.DEL_USERS.getCode()) {
                     handleDelUsers(decoded, out, nickname, conn);
@@ -292,13 +292,27 @@ public class ClientHandler {
     // OL_MESSAGE - invia messaggio privato utente
     //--------------------------------------------------------------------------
 
-    private static void handleOLMessage(byte[] decoded, OutputStream out) throws IOException {
+    private static void handleOLMessage(byte[] decoded, String nickname) throws IOException {
+
+        // senza login non si possono mandare messaggi
+        if (nickname == null) {
+            logger.error("OL_MESSAGE ignorato: client non autenticato");
+            return;
+        }
 
         MessageRequest messageRequest = ProtocolUtils.parseMessage(decoded);
+
+        // anti-spoof
+        if (!nickname.equals(messageRequest.getNickMittente())) {
+            logger.error("OL_MESSAGE da " + nickname + " con mittente falso nel pacchetto: "
+                    + messageRequest.getNickMittente());
+            throw new IOException("Spoofing del mittente da parte di " + nickname);
+        }
+
         SrvMessagePacket srvMessagePacket = new SrvMessagePacket();
 
         srvMessagePacket.setCount(6);
-        srvMessagePacket.setNickMittente(messageRequest.getNickMittente());
+        srvMessagePacket.setNickMittente(nickname);
         srvMessagePacket.setNickDestinatario(messageRequest.getNickDestinatario());
         srvMessagePacket.setStile(messageRequest.getStile());
         srvMessagePacket.setMessaggio(messageRequest.getMessaggio());
