@@ -75,7 +75,7 @@ public class EnterRoomPacket {
         public byte[] getNicknames() throws IOException {
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             for (String nick : nicknames) {
-                byte[] nickBytes = nick.getBytes(StandardCharsets.UTF_8);
+                byte[] nickBytes = nick.getBytes(StandardCharsets.ISO_8859_1);
                 buf.write((byte) nickBytes.length);
                 buf.write(nickBytes);
             }
@@ -83,7 +83,7 @@ public class EnterRoomPacket {
         }
 
         public byte[] getLengthWithRoom() {
-            byte[] roomBytes = nomeRoom.getBytes(StandardCharsets.UTF_8);
+            byte[] roomBytes = nomeRoom.getBytes(StandardCharsets.ISO_8859_1);
             return concatBytes(new byte[]{ (byte) roomBytes.length }, roomBytes);
         }
 

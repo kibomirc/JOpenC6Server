@@ -629,11 +629,12 @@ public class ClientHandler {
         System.out.println("Richiesta creazione stanza");
         String roomName = RoomsUtils.getRoomName(decoded);
         String typeRoom = RoomsUtils.getTypeRoom(decoded);
+        String descrizione = RoomsUtils.getRoomDescription(decoded);
         RoomProfileEntity roomProfile = RoomsUtils.getRoomProfile(decoded);
 
         RoomDAO roomDAO = new RoomDAO(conn);
         if(!roomDAO.exists(roomName)) {
-            roomDAO.create(roomName,"descrizione",nickname,typeRoom,roomProfile);
+            roomDAO.create(roomName,descrizione,nickname,typeRoom,roomProfile);
         }
 
         handleEnterRoom(decoded ,nickname, conn, out);

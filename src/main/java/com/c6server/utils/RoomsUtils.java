@@ -51,7 +51,19 @@ public class RoomsUtils {
         return new String(decoded, textIndex, textLength, StandardCharsets.ISO_8859_1);
     }
 
-    // TODO da implementare
+    public static String getRoomDescription(byte[] decoded) {
+        int nickLengthIndex = 12;
+        int nickLength = decoded[nickLengthIndex] & 0xFF;
+
+        int roomLengthIndex = nickLengthIndex + 1 + nickLength;
+        int roomLength = decoded[roomLengthIndex] & 0xFF;
+
+        int descLengthIndex = roomLengthIndex + 1 + roomLength;
+        int descLength = decoded[descLengthIndex] & 0xFF;
+
+        return new String(decoded, descLengthIndex + 1, descLength, StandardCharsets.ISO_8859_1);
+    }
+
     public static RoomProfileEntity getRoomProfile(byte[] decoded) {
         RoomProfileEntity profile = new RoomProfileEntity();
 
