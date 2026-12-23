@@ -37,7 +37,6 @@ public class ClientHandler {
 
     public static void handle(Socket socket, Connection conn) throws SQLException, IOException {
         String nickname = null;
-        NetFriendsDAO netFriendsDAO = new NetFriendsDAO(conn);
         System.out.println("Nuova connessione da: " + socket.getInetAddress() + ":" + socket.getPort());
 
         try (Socket s = socket;
@@ -122,16 +121,39 @@ public class ClientHandler {
 
         } catch (IOException | SQLException e) {
             logger.error("Errore connessione client " + nickname + " — " + e.getMessage());
-            netFriendsDAO.updateStatus(nickname,false);
-            ClientRegistry.unregister(nickname);
-
-            PingManagerUtils.getInstance().onClientDisconnected(nickname);
         } catch (InterruptedException | NoSuchAlgorithmException e) {
-            netFriendsDAO.updateStatus(nickname,false);
-            ClientRegistry.unregister(nickname);
+        throw new RuntimeException(e);
+        } finally {
+            // qualunque sia il motivo (uscita pulita, errore, ping scaduto, eccezione imprevista)
+            cleanupClient(nickname, conn);
+        }
+    }
 
+
+    // -------------------------------------------------------------------------
+    // Pulizia a fine sessione — eseguita sempre dal finally di handle()
+    // -------------------------------------------------------------------------
+    private static void cleanupClient(String nickname, Connection conn) {
+        if (nickname == null) {
+            return; // mai autenticato: non c'e' niente da pulire
+        }
+
+        // Prima fuori dal registro: un nuovo login e' possibile solo dopo online=0,
+        // quindi non puo' togliere dal registro la nuova sessione dello stesso nick.
+        ClientRegistry.unregister(nickname);
+        try {
             PingManagerUtils.getInstance().onClientDisconnected(nickname);
-            throw new RuntimeException(e);
+        } catch (IOException e) {
+            logger.error("Errore nel rimuovere il ping di " + nickname + " — " + e.getMessage());
+        }
+
+        try {
+            // se e' gia' offline l'uscita volontaria (CLIENT_REQ_EXIT) ha gia' avvisato gli amici
+            if (new UserDAO(conn).getStatusOnline(nickname)) {
+                handleExitUser(nickname, conn); // online=0 + ExitUserPacket agli amici
+            }
+        } catch (IOException | SQLException | NoSuchAlgorithmException e) {
+            logger.error("Errore nella pulizia di " + nickname + " — " + e.getMessage());
         }
     }
 
