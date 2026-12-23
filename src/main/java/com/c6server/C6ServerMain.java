@@ -2,6 +2,7 @@ package com.c6server;
 
 import com.c6server.config.WebServer;
 import com.c6server.dao.DatabaseConnection;
+import com.c6server.dao.RoomDAO;
 import com.c6server.dao.UserDAO;
 import com.c6server.handler.ClientHandler;
 import com.c6server.utils.HttpServerUtils;
@@ -30,6 +31,9 @@ public class C6ServerMain {
         Connection conn = DatabaseConnection.getConnection();
         int resettati = new UserDAO(conn).resetAllOnline();
         logger.info("Reset online all'avvio: " + resettati + " utenti");
+
+        int roomUserReset = new RoomDAO(conn).clearAllMembers();
+        logger.info("Stanze svuotate all'avvio: " + roomUserReset + " membri rimossi");
 
         PingManagerUtils.getInstance().start();
 

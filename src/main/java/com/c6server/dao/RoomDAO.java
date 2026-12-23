@@ -108,7 +108,7 @@ public class RoomDAO {
 
         // Aggiunge un utente alla stanza
         public void addMember(String roomName, String nickname) throws SQLException {
-            String sql = "INSERT INTO room_members (roomName, nickname) VALUES (?, ?);";
+            String sql = "INSERT OR IGNORE INTO room_members (roomName, nickname) VALUES (?, ?);";
             try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
                 pstmt.setString(1, roomName);
                 pstmt.setString(2, nickname);
@@ -125,6 +125,28 @@ public class RoomDAO {
                 pstmt.setString(2, nickname);
                 pstmt.executeUpdate();
                 System.out.println("Utente '" + nickname + "' rimosso dalla stanza: " + roomName);
+            }
+        }
+
+        // Restituisce le stanze in cui si trova un utente
+        public List<String> getRoomsOfMember(String nickname) throws SQLException {
+            String sql = "SELECT roomName FROM room_members WHERE nickname = ?;";
+            List<String> rooms = new ArrayList<>();
+            try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
+                pstmt.setString(1, nickname);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        rooms.add(rs.getString("roomName"));
+                    }
+                }
+            }
+            return rooms;
+        }
+
+        // Svuota tutte le stanze (all'avvio del server nessuno e' collegato)
+        public int clearAllMembers() throws SQLException {
+            try (PreparedStatement pstmt = connection.prepareStatement("DELETE FROM room_members;")) {
+                return pstmt.executeUpdate();
             }
         }
 

@@ -1,10 +1,17 @@
 package com.c6server.utils;
 
+import com.c6server.ClientRegistry;
 import com.c6server.c6enum.C6EnumRoom;
 import com.c6server.c6enum.C6EnumRoomPreferences;
+import com.c6server.dao.RoomDAO;
 import com.c6server.model.RoomProfileEntity;
+import com.c6server.packet.NotifyExitRoomPacket;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.NoSuchAlgorithmException;
+import java.sql.SQLException;
+import java.util.List;
 
 public class RoomsUtils {
 
@@ -94,6 +101,36 @@ public class RoomsUtils {
         byte typeCode = decoded[offset];
 
         return C6EnumRoom.fromCode(typeCode).name();
+    }
+
+    // Toglie l'utente dalla stanza e avvisa gli altri membri. Usato sia dall'uscita
+// volontaria (EXIT_ROOM) sia dalla pulizia a fine sessione.
+    public static void leaveRoom(String roomName, String nickname, RoomDAO roomDAO)
+            throws IOException, SQLException, NoSuchAlgorithmException {
+
+        roomDAO.removeMember(roomName,nickname);
+
+        NotifyExitRoomPacket notifyExitRoomPacket = new NotifyExitRoomPacket();
+        notifyExitRoomPacket.setCount(0);
+        notifyExitRoomPacket.setRoom(roomName);
+        notifyExitRoomPacket.setNickname(nickname);
+
+        List<String> members = roomDAO.getMembers(roomName);
+
+        for(String member : members) {
+            if (!member.equals(nickname)) {
+                ClientRegistry.trySendTo(member, notifyExitRoomPacket.getNotifyRoomPacket());
+            }
+        }
+
+        // se la room è privata ed ha tipo PUBLIC_USER_ROOM o PRIVATE_USER_ROOM
+        // se si è ultimi ad uscire bisogna anche cancellare la stanza
+        String typeRoom = roomDAO.getType(roomName);
+        if(C6EnumRoom.PUBLIC_USER_ROOM.name().equals(typeRoom) || C6EnumRoom.PRIVATE_USER_ROOM.name().equals(typeRoom)) {
+            if(roomDAO.getMembers(roomName).size() == 0) {
+                roomDAO.delete(roomName);
+            }
+        }
     }
 
 }

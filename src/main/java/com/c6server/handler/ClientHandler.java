@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static com.c6server.utils.RoomsUtils.leaveRoom;
+
 public class ClientHandler {
 
     private static final Logger logger = LogManager.getLogger(ClientHandler.class);
@@ -145,6 +147,16 @@ public class ClientHandler {
             PingManagerUtils.getInstance().onClientDisconnected(nickname);
         } catch (IOException e) {
             logger.error("Errore nel rimuovere il ping di " + nickname + " — " + e.getMessage());
+        }
+
+        try {
+            // toglie l'utente da tutte le stanze (e avvisa gli altri membri)
+            RoomDAO roomDAO = new RoomDAO(conn);
+            for (String room : roomDAO.getRoomsOfMember(nickname)) {
+                leaveRoom(room, nickname, roomDAO);
+            }
+        } catch (IOException | SQLException | NoSuchAlgorithmException e) {
+            logger.error("Errore nell'uscita dalle stanze di " + nickname + " — " + e.getMessage());
         }
 
         try {
@@ -523,34 +535,9 @@ public class ClientHandler {
             throws IOException, SQLException, NoSuchAlgorithmException {
 
         System.out.println("L' Utente è uscito dalla stanza");
-        RoomDAO roomDAO = new RoomDAO(conn);
-
         String roomName = RoomsUtils.getRoomName(decoded);
 
-        roomDAO.removeMember(roomName,nickname);
-
-        NotifyExitRoomPacket notifyExitRoomPacket = new NotifyExitRoomPacket();
-        notifyExitRoomPacket.setCount(0);
-        notifyExitRoomPacket.setRoom(roomName);
-        notifyExitRoomPacket.setNickname(nickname);
-
-        List<String> members = roomDAO.getMembers(roomName);
-
-        for(String member : members) {
-            if (!member.equals(nickname)) {
-                ClientRegistry.trySendTo(member, notifyExitRoomPacket.getNotifyRoomPacket());
-            }
-        }
-
-        // se la room è privata ed ha tipo PUBLIC_USER_ROOM o PRIVATE_USER_ROOM
-        // se si è ultimi ad uscire bisogna anche cancellare la stanza
-        String typeRoom = roomDAO.getType(roomName);
-        if(C6EnumRoom.PUBLIC_USER_ROOM.name().equals(typeRoom) || C6EnumRoom.PRIVATE_USER_ROOM.name().equals(typeRoom)) {
-            if(roomDAO.getMembers(roomName).size() == 0) {
-                roomDAO.delete(roomName);
-            }
-        }
-
+        RoomsUtils.leaveRoom(roomName, nickname, new RoomDAO(conn));
     }
 
 

@@ -33,9 +33,6 @@ public class ClientRegistry {
      * Invia i dati a un altro client senza mai propagare l'errore a chi sta inviando.
      * Se il destinatario ha il socket morto viene rimosso dal registro (e il suo thread
      * fa la sua pulizia); il mittente non se ne accorge e continua con gli altri.
-     *
-     * @return true se i dati sono stati scritti, false se il destinatario non e' collegato
-     *         o non e' raggiungibile
      */
     public static void trySendTo(String nickname, byte[] data) {
         if (!clients.containsKey(nickname)) {
