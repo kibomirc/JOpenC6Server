@@ -29,6 +29,26 @@ public class ClientRegistry {
         System.out.println("Rimosso: " + nickname + " — totale connessi: " + clients.size());
     }
 
+    /**
+     * Invia i dati a un altro client senza mai propagare l'errore a chi sta inviando.
+     * Se il destinatario ha il socket morto viene rimosso dal registro (e il suo thread
+     * fa la sua pulizia); il mittente non se ne accorge e continua con gli altri.
+     *
+     * @return true se i dati sono stati scritti, false se il destinatario non e' collegato
+     *         o non e' raggiungibile
+     */
+    public static void trySendTo(String nickname, byte[] data) {
+        if (!clients.containsKey(nickname)) {
+            System.out.println("trySendTo: " + nickname + " non collegato");
+        }
+        try {
+            sendTo(nickname, data);
+        } catch (IOException e) {
+            System.out.println("trySendTo: " + nickname + " non raggiungibile (" + e.getMessage() + ") - lo rimuovo");
+            unregister(nickname);
+        }
+    }
+
     public static void sendTo(String nickname, byte[] data) throws IOException {
         Socket socket = clients.get(nickname);
         if (socket != null) {

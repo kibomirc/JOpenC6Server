@@ -317,7 +317,7 @@ public class ClientHandler {
         srvMessagePacket.setStile(messageRequest.getStile());
         srvMessagePacket.setMessaggio(messageRequest.getMessaggio());
 
-        ClientRegistry.sendTo(messageRequest.getNickDestinatario(), srvMessagePacket.getSrvMessagePacket());
+        ClientRegistry.trySendTo(messageRequest.getNickDestinatario(), srvMessagePacket.getSrvMessagePacket());
     }
 
     // ------------------------------------------------------------------------
@@ -363,7 +363,7 @@ public class ClientHandler {
 
         // inviare il pacchetto NewUserPacket ai netFriend
         for(String netFriend : netFriendsToNotify) {
-            ClientRegistry.sendTo(netFriend, newUserPacket.getNewUserPacket());
+            ClientRegistry.trySendTo(netFriend, newUserPacket.getNewUserPacket());
         }
     }
 
@@ -385,7 +385,7 @@ public class ClientHandler {
 
         // inviare il pacchetto NewUserPacket ai netFriend
         for(String netFriend : netFriendsToNotify) {
-            ClientRegistry.sendTo(netFriend, exitUserPacket.getExitUserPacket());
+            ClientRegistry.trySendTo(netFriend, exitUserPacket.getExitUserPacket());
         }
 
         PingManagerUtils.getInstance().onClientDisconnected(nickname);
@@ -458,7 +458,7 @@ public class ClientHandler {
 
         for(String member : members) {
             if (!member.equals(nickname)) {
-                ClientRegistry.sendTo(member, notifyEnterRoomPacket.getNotifyRoomPacket());
+                ClientRegistry.trySendTo(member, notifyEnterRoomPacket.getNotifyRoomPacket());
             }
         }
 
@@ -489,7 +489,7 @@ public class ClientHandler {
 
         for(String member : members) {
             if (!member.equals(nickname)) {
-                ClientRegistry.sendTo(member, messageRoomPacket.getMessageRoomPacket());
+                ClientRegistry.trySendTo(member, messageRoomPacket.getMessageRoomPacket());
             }
         }
     }
@@ -516,7 +516,7 @@ public class ClientHandler {
 
         for(String member : members) {
             if (!member.equals(nickname)) {
-                ClientRegistry.sendTo(member, notifyExitRoomPacket.getNotifyRoomPacket());
+                ClientRegistry.trySendTo(member, notifyExitRoomPacket.getNotifyRoomPacket());
             }
         }
 
